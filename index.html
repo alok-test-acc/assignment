@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PumpControl - Tabletop Pump-Control Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Manrope:wght@300..800&family=Montserrat:wght@400..800&family=Onest:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-wrapper">
+    <!-- Subtle Hexagon Glow Backdrop -->
+    <svg class="hex-backdrop" viewBox="0 0 1440 600" fill="none" aria-hidden="true">
+      <defs>
+        <radialGradient id="hex-glow" cx="50%" cy="12%" r="55%">
+          <stop offset="0%" stop-color="#f97316" stop-opacity="0.16" />
+          <stop offset="45%" stop-color="#f97316" stop-opacity="0.05" />
+          <stop offset="100%" stop-color="#0a0a0a" stop-opacity="0" />
+        </radialGradient>
+        <pattern id="hex-grid" width="56" height="97" patternUnits="userSpaceOnUse">
+          <path
+            d="M28 0L56 16.17V48.5L28 64.67L0 48.5V16.17L28 0ZM28 97L56 80.83V48.5M0 48.5V80.83L28 97"
+            stroke="rgba(255, 247, 237, 0.06)"
+            stroke-width="1"
+          />
+        </pattern>
+      </defs>
+      <rect width="1440" height="600" fill="url(#hex-grid)" />
+      <rect width="1440" height="600" fill="url(#hex-glow)" />
+    </svg>
+
+    <!-- Sticky Transparent Header (blurs on scroll) -->
+    <header class="site-header" id="site-header">
+      <nav class="nav-inner" aria-label="Primary">
+        <a href="#" class="brand-wordmark">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>PumpControl</span>
+        </a>
+
+        <div class="nav-actions">
+          <span class="session-pill" title="Used Order IDs in this browser session">
+            Used IDs: <strong id="used-ids-count">0</strong>
+          </span>
+          <button
+            type="button"
+            id="btn-theme"
+            class="theme-toggle"
+            aria-label="Toggle color theme"
+            title="Toggle color theme"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.75" />
+              <path d="M12 3a9 9 0 0 0 0 18V3Z" fill="currentColor" />
+            </svg>
+            <span class="theme-label">Theme</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <div class="app-shell">
+      <section class="page-intro">
+        <h1 class="page-title">Tabletop pump-control simulator</h1>
+        <p class="page-lead">
+          Two-channel liquid dispensing unit with
+          <span class="highlight">precision 5 mL steps</span>, cup fault protection, and session audit export.
+        </p>
+      </section>
+
+      <main class="dashboard">
+        <!-- Left Column: Order Entry & Device Controls -->
+        <section class="card-surface panel controls-panel" aria-label="Order entry and controls">
+          <div class="panel-section">
+            <h2>Order entry</h2>
+            <form id="order-form" novalidate>
+              <div class="field">
+                <label for="order-id">Order ID</label>
+                <input
+                  type="text"
+                  id="order-id"
+                  name="orderId"
+                  placeholder="e.g. ORD-001"
+                  autocomplete="off"
+                >
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="amount-a">
+                    <span class="swatch swatch-a" aria-hidden="true"></span>
+                    Liquid A (mL)
+                  </label>
+                  <input
+                    type="number"
+                    id="amount-a"
+                    name="amountA"
+                    min="0"
+                    max="50"
+                    step="1"
+                    placeholder="0 to 50"
+                  >
+                </div>
+
+                <div class="field">
+                  <label for="amount-b">
+                    <span class="swatch swatch-b" aria-hidden="true"></span>
+                    Liquid B (mL)
+                  </label>
+                  <input
+                    type="number"
+                    id="amount-b"
+                    name="amountB"
+                    min="0"
+                    max="50"
+                    step="1"
+                    placeholder="0 to 50"
+                  >
+                </div>
+              </div>
+
+              <p class="input-hint">
+                Whole numbers 0 to 50 mL per liquid, combined total 1 to 80 mL.
+              </p>
+
+              <!-- One solid asymmetric button per screen -->
+              <button type="submit" id="btn-start" class="btn btn-solid btn-asym btn-full">
+                <span>Start order</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M7 17L17 7M7 7h10v10" />
+                </svg>
+              </button>
+            </form>
+          </div>
+
+          <hr class="divider">
+
+          <div class="panel-section">
+            <h2>Device controls</h2>
+            <div class="control-grid">
+              <button type="button" id="btn-tick" class="btn btn-card">
+                Tick (+5 mL max)
+              </button>
+              <button type="button" id="btn-cup" class="btn btn-card">
+                Remove cup
+              </button>
+              <button type="button" id="btn-reset" class="btn btn-outline btn-asym-mirror">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="status-banner"
+            class="status-banner status-info"
+            role="status"
+            aria-live="polite"
+          >
+            Ready. Enter an order and click Start order.
+          </div>
+        </section>
+
+        <!-- Right Column: Telemetry & Visual Tabletop Device -->
+        <section class="card-surface panel telemetry-panel" aria-label="Device telemetry and cup view">
+          <div class="status-cards">
+            <div class="stat-card">
+              <span class="stat-label">State</span>
+              <span id="display-state" class="state-badge state-idle">IDLE</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Active channel</span>
+              <span id="display-channel" class="stat-value">None (Both off)</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Cup sensor</span>
+              <span id="display-cup" class="stat-value cup-present">Present</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Current order / tick</span>
+              <span id="display-order" class="stat-value">None</span>
+            </div>
+          </div>
+
+          <div id="fault-box" class="fault-box hidden" role="alert">
+            <strong>Fault reason:</strong>
+            <span id="display-fault"></span>
+          </div>
+
+          <!-- Visual Tabletop Simulator -->
+          <div class="device-stage" aria-label="Visual pump and cup simulator">
+            <div class="pumps-row">
+              <div id="pump-a-card" class="pump-unit pump-a">
+                <div class="pump-header">
+                  <span class="pump-dot"></span>
+                  <span>Pump A</span>
+                </div>
+                <div class="pump-status" id="pump-a-status">OFF</div>
+              </div>
+
+              <div id="pump-b-card" class="pump-unit pump-b">
+                <div class="pump-header">
+                  <span class="pump-dot"></span>
+                  <span>Pump B</span>
+                </div>
+                <div class="pump-status" id="pump-b-status">OFF</div>
+              </div>
+            </div>
+
+            <div class="cup-bay">
+              <div id="visual-cup" class="cup-vessel">
+                <div class="cup-scale" aria-hidden="true">
+                  <span>80 mL</span>
+                  <span>40 mL</span>
+                  <span>0 mL</span>
+                </div>
+                <div class="cup-liquid-stack">
+                  <div id="cup-fill-b" class="liquid-layer liquid-b" style="height: 0%"></div>
+                  <div id="cup-fill-a" class="liquid-layer liquid-a" style="height: 0%"></div>
+                </div>
+              </div>
+              <div class="cup-pedestal" id="cup-pedestal">Cup platform</div>
+            </div>
+          </div>
+
+          <!-- Volume Readouts -->
+          <div class="volumes-section">
+            <h2>Dispensed volumes</h2>
+
+            <div class="volume-row">
+              <div class="volume-meta">
+                <span><span class="swatch swatch-a" aria-hidden="true"></span> Liquid A</span>
+                <span class="volume-numbers">
+                  <strong id="delivered-a">0</strong> / <span id="requested-a">0</span> mL
+                </span>
+              </div>
+              <div class="progress-track">
+                <div id="progress-a" class="progress-fill fill-a" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="volume-row">
+              <div class="volume-meta">
+                <span><span class="swatch swatch-b" aria-hidden="true"></span> Liquid B</span>
+                <span class="volume-numbers">
+                  <strong id="delivered-b">0</strong> / <span id="requested-b">0</span> mL
+                </span>
+              </div>
+              <div class="progress-track">
+                <div id="progress-b" class="progress-fill fill-b" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="volume-total">
+              <span>Total dispensed</span>
+              <strong><span id="delivered-total">0</span> / <span id="requested-total">0</span> mL</strong>
+            </div>
+          </div>
+
+          <div class="used-ids-section">
+            <span class="used-ids-label">Session used IDs:</span>
+            <span id="used-ids-list" class="used-ids-list">None</span>
+          </div>
+        </section>
+      </main>
+
+      <!-- Event Log & CSV Export -->
+      <section class="card-surface panel log-panel" aria-label="Session event log">
+        <div class="log-header">
+          <div>
+            <h2>Session event log (<span id="log-count">0</span>)</h2>
+            <p class="log-subtitle">
+              Records accepted starts, transfers, completions, faults, resets, and rejections.
+            </p>
+          </div>
+          <button type="button" id="btn-export-csv" class="btn btn-outline btn-asym-mirror" disabled>
+            Export CSV
+          </button>
+        </div>
+
+        <div class="log-table-wrap" id="log-table-wrap">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>Tick</th>
+                <th>Order ID</th>
+                <th>Event</th>
+                <th>A (mL)</th>
+                <th>B (mL)</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="log-table-body">
+              <tr class="log-empty-row">
+                <td colspan="6">No events recorded yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>PumpControl tabletop simulator</span>
+      <span>Two-channel 5 mL/tick dispensing</span>
+    </footer>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
